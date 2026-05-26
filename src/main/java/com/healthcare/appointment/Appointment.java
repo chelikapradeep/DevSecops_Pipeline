@@ -1,0 +1,80 @@
+package com.healthcare.appointment;
+
+import com.healthcare.user.AppUser;
+import jakarta.persistence.*;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "appointments", indexes = {
+        @Index(name = "idx_appointments_patient", columnList = "patient_id"),
+        @Index(name = "idx_appointments_doctor_time", columnList = "doctor_id,appointment_time")
+}, uniqueConstraints = {
+        @UniqueConstraint(name = "uk_doctor_time_status", columnNames = {"doctor_id", "appointment_time", "status"})
+})
+public class Appointment {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    private AppUser patient;
+
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    private AppUser doctor;
+
+    @Column(name = "appointment_time", nullable = false)
+    private LocalDateTime appointmentTime;
+
+    @Column(length = 500)
+    private String reason;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AppointmentStatus status = AppointmentStatus.BOOKED;
+
+    public Long getId() {
+        return id;
+    }
+
+    public AppUser getPatient() {
+        return patient;
+    }
+
+    public void setPatient(AppUser patient) {
+        this.patient = patient;
+    }
+
+    public AppUser getDoctor() {
+        return doctor;
+    }
+
+    public void setDoctor(AppUser doctor) {
+        this.doctor = doctor;
+    }
+
+    public LocalDateTime getAppointmentTime() {
+        return appointmentTime;
+    }
+
+    public void setAppointmentTime(LocalDateTime appointmentTime) {
+        this.appointmentTime = appointmentTime;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public void setReason(String reason) {
+        this.reason = reason;
+    }
+
+    public AppointmentStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(AppointmentStatus status) {
+        this.status = status;
+    }
+}

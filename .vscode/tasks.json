@@ -1,0 +1,30 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Maven: test",
+            "type": "shell",
+            "command": "mvn test",
+            "group": "test",
+            "problemMatcher": "$maven"
+        },
+        {
+            "label": "Spring Boot: run",
+            "type": "shell",
+            "command": "mvn spring-boot:run",
+            "group": "build",
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "spring-boot",
+                "pattern": {
+                    "regexp": "^(ERROR|WARN).*"
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": ".*Starting HealthcarePlatformApplication.*",
+                    "endsPattern": ".*Started HealthcarePlatformApplication.*"
+                }
+            }
+        }
+    ]
+}

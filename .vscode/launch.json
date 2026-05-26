@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Run HealthcarePlatformApplication",
+            "request": "launch",
+            "mainClass": "com.healthcare.HealthcarePlatformApplication",
+            "projectName": "healthcare-platform",
+            "args": "--debug=false",
+            "env": {
+                "REPORT_STORAGE_MODE": "local"
+            }
+        }
+    ]
+}
