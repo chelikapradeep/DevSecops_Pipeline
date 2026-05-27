@@ -1,11 +1,11 @@
 package com.healthcare.security;
 
-import com.healthcare.user.AppUser;
+import com.healthcare.patient.entity.AppUser;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -13,13 +13,13 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 
-@Service
-public class JwtService {
+@Component
+public class JwtUtil {
 
     private final SecretKey secretKey;
     private final long expirationMinutes;
 
-    public JwtService(
+    public JwtUtil(
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration-minutes}") long expirationMinutes
     ) {

@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: healthcare-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: healthcare
+      MYSQL_USER: healthuser
+      MYSQL_PASSWORD: healthpass
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -prootpass"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  minio:
+    image: minio/minio:latest
+    container_name: healthcare-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  patient-service:
+    build:
+      context: .
+      dockerfile: docker/patient/Dockerfile
+    container_name: patient-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/healthcare?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_DRIVER: "com.mysql.cj.jdbc.Driver"
+      DB_USERNAME: "healthuser"
+      DB_PASSWORD: "healthpass"
+      JPA_DDL_AUTO: "update"
+      SERVER_PORT: "8080"
+      SPRING_APPLICATION_JSON: '{"app":{"demo-data":{"enabled":true},"reports":{"storage-mode":"local","local-dir":"/tmp/reports"}}}'
+    ports:
+      - "8080:8080"
+
+  appointment-service:
+    build:
+      context: .
+      dockerfile: docker/appointment/Dockerfile
+    container_name: appointment-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/healthcare?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_DRIVER: "com.mysql.cj.jdbc.Driver"
+      DB_USERNAME: "healthuser"
+      DB_PASSWORD: "healthpass"
+      JPA_DDL_AUTO: "update"
+      SERVER_PORT: "8081"
+      SPRING_APPLICATION_JSON: '{"app":{"demo-data":{"enabled":true},"reports":{"storage-mode":"local","local-dir":"/tmp/reports"}}}'
+    ports:
+      - "8081:8081"
+
+  report-service:
+    build:
+      context: .
+      dockerfile: docker/report/Dockerfile
+    container_name: report-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/healthcare?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_DRIVER: "com.mysql.cj.jdbc.Driver"
+      DB_USERNAME: "healthuser"
+      DB_PASSWORD: "healthpass"
+      JPA_DDL_AUTO: "update"
+      SERVER_PORT: "8082"
+      SPRING_APPLICATION_JSON: '{"app":{"demo-data":{"enabled":true},"reports":{"storage-mode":"s3","s3-bucket":"reports","s3-endpoint":"http://minio:9000"}}}'
+      AWS_REGION: "us-east-1"
+      AWS_ACCESS_KEY_ID: "minioadmin"
+      AWS_SECRET_ACCESS_KEY: "minioadmin"
+    ports:
+      - "8082:8082"
+
+volumes:
+  mysql_data:
+  minio_data:
+
+networks:
+  default:
+    name: healthcare_net

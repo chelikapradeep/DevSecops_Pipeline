@@ -62,12 +62,14 @@ public class ReportController {
             throw new IllegalStateException("Use the signed S3 URL returned by /reports/download/{reportId}");
         }
         Path path = storageService.localPath(report.getStorageKey());
-        Resource resource = new UrlResource(path.toUri());
+        @SuppressWarnings("null")
+        java.net.URI uri = path.toUri();
+        Resource resource = new UrlResource(uri);
         if (!resource.exists() || !resource.isReadable()) {
             throw new IllegalStateException("Report file is not available");
         }
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(report.getContentType()))
+                .contentType(MediaType.parseMediaType(report.getContentType() == null ? "application/octet-stream" : report.getContentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(report.getOriginalFileName())
                         .build()

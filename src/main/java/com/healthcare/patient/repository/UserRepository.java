@@ -1,5 +1,6 @@
-package com.healthcare.user;
+package com.healthcare.patient.repository;
 
+import com.healthcare.patient.entity.AppUser;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

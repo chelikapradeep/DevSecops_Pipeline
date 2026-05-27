@@ -1,6 +1,6 @@
 package com.healthcare.appointment;
 
-import com.healthcare.user.AppUser;
+import com.healthcare.patient.entity.AppUser;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -23,6 +23,12 @@ public class Appointment {
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     private AppUser doctor;
+
+    @Column(name = "doctor_name", length = 200)
+    private String doctorName;
+
+    @Column(name = "doctor_specialization", length = 120)
+    private String doctorSpecialization;
 
     @Column(name = "appointment_time", nullable = false)
     private LocalDateTime appointmentTime;
@@ -52,6 +58,22 @@ public class Appointment {
 
     public void setDoctor(AppUser doctor) {
         this.doctor = doctor;
+    }
+
+    public String getDoctorName() {
+        return doctorName;
+    }
+
+    public void setDoctorName(String doctorName) {
+        this.doctorName = doctorName;
+    }
+
+    public String getDoctorSpecialization() {
+        return doctorSpecialization;
+    }
+
+    public void setDoctorSpecialization(String doctorSpecialization) {
+        this.doctorSpecialization = doctorSpecialization;
     }
 
     public LocalDateTime getAppointmentTime() {

@@ -2,5 +2,6 @@
     "java.compile.nullAnalysis.mode": "automatic",
     "java.configuration.updateBuildConfiguration": "automatic",
     "java.import.gradle.enabled": false,
-    "java.server.launchMode": "Standard"
+    "java.server.launchMode": "Standard",
+    "chat.disableAIFeatures": false
 }

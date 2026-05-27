@@ -1,6 +1,6 @@
 package com.healthcare.report;
 
-import com.healthcare.user.AppUser;
+import com.healthcare.patient.entity.AppUser;
 import jakarta.persistence.*;
 
 import java.time.Instant;
