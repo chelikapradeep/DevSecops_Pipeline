@@ -1,5 +1,7 @@
 package com.healthcare.report;
 
+import com.healthcare.client.AppointmentClient;
+import com.healthcare.client.dto.AppointmentInfoDto;
 import com.healthcare.report.dto.DownloadReportResponse;
 import com.healthcare.report.dto.ReportResponse;
 import com.healthcare.common.enums.Role;
@@ -24,15 +26,21 @@ public class ReportService {
     private final MedicalReportRepository reportRepository;
     private final UserRepository userRepository;
     private final ReportStorageService storageService;
+    private final com.healthcare.client.PatientClient patientClient;
+    private final AppointmentClient appointmentClient;
 
     public ReportService(
             MedicalReportRepository reportRepository,
             UserRepository userRepository,
-            ReportStorageService storageService
+            ReportStorageService storageService,
+            com.healthcare.client.PatientClient patientClient,
+            AppointmentClient appointmentClient
     ) {
         this.reportRepository = reportRepository;
         this.userRepository = userRepository;
         this.storageService = storageService;
+        this.patientClient = patientClient;
+        this.appointmentClient = appointmentClient;
     }
 
     @Transactional
@@ -41,18 +49,34 @@ public class ReportService {
             throw new IllegalArgumentException("Report file is required");
         }
         log.info("User {} requested upload of report: originalName={} size={}", email, file.getOriginalFilename(), file.getSize());
-        AppUser patient = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("Patient not found"));
-        if (patient.getRole() != Role.PATIENT) {
+        com.healthcare.patient.dto.UserProfileResponse patientProfile = patientClient.getByEmail(email);
+        if (patientProfile == null) {
+            throw new IllegalArgumentException("Patient not found");
+        }
+        if (patientProfile.role() != Role.PATIENT) {
             throw new AccessDeniedException("Only patients can upload reports");
         }
+        AppUser patient = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Patient not found"));
         AppUser doctor = null;
         if (doctorId != null) {
-            doctor = userRepository.findById((long) doctorId)
-                    .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
-            if (doctor.getRole() != Role.DOCTOR) {
+            com.healthcare.patient.dto.UserProfileResponse doctorProfile = patientClient.getById(doctorId);
+            if (doctorProfile == null) {
+                throw new IllegalArgumentException("Doctor not found");
+            }
+            if (doctorProfile.role() != Role.DOCTOR) {
                 throw new IllegalArgumentException("Selected user is not a doctor");
             }
+            doctor = userRepository.findById((long) doctorId)
+                    .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
+        }
+
+        List<AppointmentInfoDto> appointmentHistory = appointmentClient.findByPatientId(patient.getId());
+        if (appointmentHistory == null) {
+            throw new IllegalStateException("Appointment service unavailable");
+        }
+        if (doctorId != null && appointmentHistory.stream().noneMatch(a -> a.doctorId().equals(doctorId))) {
+            log.info("Patient {} does not have a recorded appointment with doctor {}", patient.getId(), doctorId);
         }
         String storageKey = storageService.upload(file);
         log.debug("Stored report for user {} at storageKey={}", email, storageKey);
@@ -92,6 +116,15 @@ public class ReportService {
         if (!allowed) {
             throw new AccessDeniedException("You cannot access these reports");
         }
+
+        java.util.List<AppointmentInfoDto> appointmentHistory = appointmentClient.findByPatientId(patientId);
+        if (appointmentHistory == null) {
+            throw new IllegalStateException("Appointment service unavailable");
+        }
+        if (appointmentHistory.isEmpty()) {
+            log.warn("Report lookup for patient {} with no appointment history", patientId);
+        }
+
         java.util.List<MedicalReport> reports = reportRepository.findByPatientIdOrderByUploadedAtDesc(patientId);
         return reports.stream().map(this::toResponse).toList();
     }

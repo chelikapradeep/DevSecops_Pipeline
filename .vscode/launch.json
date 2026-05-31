@@ -3,6 +3,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "AppointmentServiceApplication",
+            "request": "launch",
+            "mainClass": "com.healthcare.appointment.AppointmentServiceApplication",
+            "projectName": "appointment-service"
+        },
+        {
+            "type": "java",
             "name": "Run HealthcarePlatformApplication",
             "request": "launch",
             "mainClass": "com.healthcare.HealthcarePlatformApplication",

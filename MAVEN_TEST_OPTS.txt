@@ -1,0 +1,4 @@
+Use when running tests locally if you want to override JVM memory for surefire:
+
+mvn -q clean test -DargLine="-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m"
+

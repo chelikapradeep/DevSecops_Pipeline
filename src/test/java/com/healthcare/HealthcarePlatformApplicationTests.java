@@ -2,18 +2,25 @@ package com.healthcare;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.healthcare.client.PatientClient;
+import com.healthcare.common.enums.Role;
+import com.healthcare.patient.dto.UserProfileResponse;
 import com.healthcare.patient.entity.AppUser;
 import com.healthcare.patient.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
+
+import static org.mockito.Mockito.when;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -41,6 +48,9 @@ class HealthcarePlatformApplicationTests {
     @Autowired
     private UserRepository userRepository;
 
+    @MockBean
+    private PatientClient patientClient;
+
     @Test
     void registerLoginAndBookAppointment() throws Exception {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
@@ -59,18 +69,37 @@ class HealthcarePlatformApplicationTests {
                         .header("Authorization", "Bearer " + patientToken))
                 .andExpect(status().isOk());
 
-        String appointmentTime = LocalDateTime.now().plusDays(2).withSecond(0).withNano(0).toString();
+        when(patientClient.getByEmail(patient.get("email").asText()))
+                .thenReturn(userProfile(patient, Role.PATIENT));
+        when(patientClient.getById(patient.get("userId").asLong()))
+                .thenReturn(userProfile(patient, Role.PATIENT));
+        when(patientClient.getById(doctor.get("userId").asLong()))
+                .thenReturn(userProfile(doctor, Role.DOCTOR));
+
+        LocalDateTime appointment = LocalDateTime.now().plusDays(2).withSecond(0).withNano(0);
         Map<String, Object> appointmentRequest = Map.of(
+                "patientId", patient.get("userId").asLong(),
                 "doctorId", doctor.get("userId").asLong(),
-                "appointmentTime", appointmentTime,
+                "appointmentDate", appointment.toLocalDate(),
+                "time", appointment.toLocalTime(),
                 "reason", "Smoke test consultation"
         );
 
-        mockMvc.perform(post("/appointments/book")
+        mockMvc.perform(post("/appointments")
                         .header("Authorization", "Bearer " + patientToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(appointmentRequest)))
                 .andExpect(status().isOk());
+    }
+
+    private UserProfileResponse userProfile(JsonNode user, Role role) {
+        return new UserProfileResponse(
+                user.get("userId").asLong(),
+                user.get("fullName").asText(),
+                user.get("email").asText(),
+                role,
+                Instant.now()
+        );
     }
 
     private JsonNode register(String fullName, String email, String role) throws Exception {

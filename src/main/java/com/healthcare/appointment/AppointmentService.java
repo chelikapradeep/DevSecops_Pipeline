@@ -22,30 +22,41 @@ public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final com.healthcare.client.PatientClient patientClient;
 
     public AppointmentService(
             AppointmentRepository appointmentRepository,
             UserRepository userRepository,
-            NotificationService notificationService
+            NotificationService notificationService,
+            com.healthcare.client.PatientClient patientClient
     ) {
         this.appointmentRepository = appointmentRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.patientClient = patientClient;
     }
 
     @Transactional
     public AppointmentResponse book(String patientEmail, BookAppointmentRequest request) {
         log.debug("Booking request by {} for doctor {} at {}", patientEmail, request.doctorId(), request.appointmentTime());
-        AppUser patient = userRepository.findByEmail(patientEmail)
-                .orElseThrow(() -> new IllegalArgumentException("Patient not found"));
-        if (patient.getRole() != Role.PATIENT) {
+        com.healthcare.patient.dto.UserProfileResponse patientProfile = patientClient.getByEmail(patientEmail);
+        if (patientProfile == null) {
+            throw new IllegalArgumentException("Patient not found");
+        }
+        if (patientProfile.role() != Role.PATIENT) {
             throw new AccessDeniedException("Only patients can book appointments");
         }
-        AppUser doctor = userRepository.findById((long) request.doctorId())
-                .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
-        if (doctor.getRole() != Role.DOCTOR) {
+        com.healthcare.patient.dto.UserProfileResponse doctorProfile = patientClient.getById((long) request.doctorId());
+        if (doctorProfile == null) {
+            throw new IllegalArgumentException("Doctor not found");
+        }
+        if (doctorProfile.role() != Role.DOCTOR) {
             throw new IllegalArgumentException("Selected user is not a doctor");
         }
+        AppUser patient = userRepository.findByEmail(patientEmail)
+                .orElseThrow(() -> new IllegalArgumentException("Patient not found"));
+        AppUser doctor = userRepository.findById((long) request.doctorId())
+                .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
         boolean alreadyBooked = appointmentRepository.existsByDoctorIdAndAppointmentTimeAndStatus(
                 doctor.getId(), request.appointmentTime(), AppointmentStatus.BOOKED);
         if (alreadyBooked) {
@@ -71,17 +82,25 @@ public class AppointmentService {
 
     @Transactional
     public com.healthcare.appointment.dto.AppointmentViewDto bookByPatientId(Long patientId, com.healthcare.appointment.dto.NewBookAppointmentRequest request) {
-        com.healthcare.patient.entity.AppUser patient = userRepository.findById((long) patientId)
-                .orElseThrow(() -> new IllegalArgumentException("Patient not found"));
-        if (patient.getRole() != Role.PATIENT) {
+        com.healthcare.patient.dto.UserProfileResponse patientProfile = patientClient.getById(patientId);
+        if (patientProfile == null) {
+            throw new IllegalArgumentException("Patient not found");
+        }
+        if (patientProfile.role() != Role.PATIENT) {
             throw new AccessDeniedException("Only patients can book appointments");
         }
-        com.healthcare.patient.entity.AppUser doctor = userRepository.findById((long) request.doctorId())
-                .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
-        if (doctor.getRole() != Role.DOCTOR) {
+        com.healthcare.patient.dto.UserProfileResponse doctorProfile = patientClient.getById((long) request.doctorId());
+        if (doctorProfile == null) {
+            throw new IllegalArgumentException("Doctor not found");
+        }
+        if (doctorProfile.role() != Role.DOCTOR) {
             throw new IllegalArgumentException("Selected user is not a doctor");
         }
-            java.time.LocalDateTime appointmentDateTime = java.time.LocalDateTime.of(request.appointmentDate(), request.time());
+        com.healthcare.patient.entity.AppUser patient = userRepository.findById((long) patientId)
+                .orElseThrow(() -> new IllegalArgumentException("Patient not found"));
+        com.healthcare.patient.entity.AppUser doctor = userRepository.findById((long) request.doctorId())
+                .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
+        java.time.LocalDateTime appointmentDateTime = java.time.LocalDateTime.of(request.appointmentDate(), request.time());
         boolean alreadyBooked = appointmentRepository.existsByDoctorIdAndAppointmentTimeAndStatus(
                 doctor.getId(), appointmentDateTime, AppointmentStatus.BOOKED);
         if (alreadyBooked) {
